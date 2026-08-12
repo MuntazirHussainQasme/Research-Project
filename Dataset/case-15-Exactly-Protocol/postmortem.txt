@@ -1,0 +1,64 @@
+CASE 15 — EXACTLY PROTOCOL (2023) — POST-MORTEM SUMMARY
+====================================================================
+Compiled and paraphrased from Exactly Protocol's own incident
+post-mortem, Halborn's technical write-up, Neptune Mutual's
+analysis, and the De.Fi Rekt Report. Summary for research/dataset
+purposes, not a verbatim reproduction of any single source.
+
+TIMELINE
+--------
+- Aug 18, 2023, ~08:46 UTC: The main attacker deploys an initial
+  attack contract on Optimism.
+- The attacker calls DebtManager's leverage() function, passing a
+  malicious, self-deployed Market contract address, and sets a
+  victim's address as the "account" field of the permit argument.
+- leverage() does not verify that the supplied market address is
+  an officially listed market in the Auditor registry, so it
+  proceeds to call deposit() on the attacker's fake market.
+- The fake market's malicious deposit() function calculates the
+  victim's maximum withdrawable funds, adds liquidity to a
+  Uniswap V3 pool the attacker created, and then re-enters
+  DebtManager by calling crossDeleverage() — using the real USDC
+  market as marketIn and the malicious market as marketOut.
+- This reentrant call manipulates DebtManager's internal
+  "_msgSender" state variable, effectively letting the attacker's
+  contract act on behalf of the victim without their real
+  authorization.
+- Through this mechanism, the attacker drains victims' USDC
+  collateral and subsequently liquidates affected positions for
+  additional profit.
+- A second, smaller "copycat" attacker exploits the same
+  vulnerability shortly after, responsible for roughly 3% of total
+  losses versus the main attacker's 97%.
+- Total stolen: approximately 4,324-4,333 ETH, valued at
+  approximately $7.2-7.6 million depending on source and exact ETH
+  price used.
+- Exactly Protocol pauses the protocol shortly after detecting the
+  incident; user withdrawals remain enabled throughout.
+- A fix is proposed the next day and approved/executed by the
+  governance multisig. Exactly Protocol also announces a $700,000
+  bounty for information leading to fund recovery.
+
+ROOT CAUSE CLASSIFICATION
+--------------------------
+Missing input validation (access control) on the leverage()
+function's market address parameter, combined with a reentrancy
+vector this omission enabled. The DebtManager contract trusted a
+user-supplied Market address without checking it against the
+Auditor's official market registry, allowing a malicious contract
+to reenter and manipulate internal sender-tracking state. Not an
+oracle manipulation, not a private-key compromise, not a simple
+arithmetic bug — the code executed exactly as written, but it
+implicitly trusted an unvalidated external input.
+
+WHY THIS CASE IS A GOOD DUAL-CONTEXT TEST
+-------------------------------------------
+The vulnerability is not a classic single-function reentrancy
+pattern that a generic static analyzer heuristic would flag on
+sight — it depends on understanding that the "market" parameter
+should have been checked against a trusted registry before being
+treated as safe to call. Detecting it requires comparing the
+code's actual behavior (accepting any address) against the
+documented specification ("only whitelisted markets are
+authorized"), which is exactly the specification-vs-implementation
+gap this research targets.

@@ -1,0 +1,63 @@
+CASE 17 — SENTIMENT PROTOCOL (2023) — POST-MORTEM SUMMARY
+====================================================================
+Compiled and paraphrased from Halborn, Neptune Mutual, QuillAudits,
+DL News, SolidityScan, and PeckShield's public incident confirmation.
+Summary for research/dataset purposes, not a verbatim reproduction
+of any single source.
+
+TIMELINE
+--------
+- April 4, 2023, ~17:50-18:00 UTC: Attacker (address
+  0xdd0cdb4c3b887bc533957bc32463977e432e49c3) takes a large flash
+  loan (reported around 10,050 ETH plus WBTC and USDC) from
+  Sentiment's own lending pool.
+- Attacker deposits funds into a Balancer liquidity pool, then
+  calls Balancer Vault's exitPool() function to withdraw.
+- exitPool() begins transferring tokens to the attacker's contract
+  BEFORE the Vault has finished updating its internal balance
+  accounting for the pool.
+- This token transfer triggers the attacker contract's fallback
+  function mid-withdrawal (classic reentrancy trigger point).
+- From inside this fallback, the attacker's contract borrows from
+  Sentiment. Sentiment's WeightedBalancerLPOracle queries the
+  Balancer Vault for pool balances at this exact moment - while the
+  Vault is still mid-exitPool - and returns an inflated/incorrect
+  LP token price as a result.
+- Using this inflated collateral valuation, the attacker borrows
+  far more from Sentiment than their real collateral was worth,
+  draining approximately $1 million in USDC, USDT, WBTC, and ETH.
+- ~18:00 UTC: Sentiment team notices abnormal borrowing activity
+  and pauses the main contract to stop further losses.
+- April 5, 2023: Sentiment publicly confirms the exploit via
+  Twitter, engages third-party security firm PeckShield (who
+  confirms the root cause as Balancer's known read-only reentrancy
+  issue), and offers a bounty for return of funds / information.
+- April 6, 2023: After negotiation, the attacker returns
+  approximately 90% of stolen funds (~$900,000) and keeps the
+  remainder (~$100,000) as a bounty, later moving it through
+  Tornado Cash. Sentiment releases a patched contract shortly after.
+
+ROOT CAUSE CLASSIFICATION
+--------------------------
+Read-only reentrancy: a missing reentrancy guard on an external
+price-oracle call chain (WeightedBalancerLPOracle reading Balancer
+Vault state) that allowed pool balances to be read mid-transaction,
+producing a manipulated price. This is distinct from classic
+state-mutating reentrancy - the exploited function chain includes a
+view/pricing read, not a direct fund-transfer function, which is
+why it evaded simpler reentrancy-guard patterns applied elsewhere in
+the codebase. Root cause is Balancer's Vault design (a known,
+previously-published issue), not Curve, and not a private-key
+compromise.
+
+WHY THIS CASE IS A GOOD DUAL-CONTEXT TEST
+-------------------------------------------
+The vulnerability is not visible from Sentiment's own contract code
+in isolation - it depends on knowing that Balancer's Vault has a
+documented, published reentrancy risk during exitPool(), and that
+protocols consuming its price data must add an explicit reentrancy
+check. Detecting this requires the kind of cross-referencing between
+code and documented external-protocol risk that a code-only model is
+unlikely to surface without being told about the underlying Balancer
+advisory - making this a strong test of the value of supplying
+documentation context.

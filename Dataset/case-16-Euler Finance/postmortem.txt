@@ -1,0 +1,69 @@
+CASE 16 — ANKR PROTOCOL (2022) — POST-MORTEM SUMMARY
+====================================================================
+Compiled and paraphrased from Ankr's own official after-action
+report, Neptune Mutual, QuillAudits, Cointelegraph, and Protos.
+Summary for research/dataset purposes, not a verbatim reproduction
+of any single source.
+
+TIMELINE
+--------
+- Some time before Dec 1, 2022: A former Ankr team member (no
+  longer employed by Ankr at the time of the attack) conducts a
+  social-engineering and supply-chain attack, inserting a
+  malicious code package that compromises Ankr's deployer private
+  key during what appeared to be a legitimate update/migration.
+- Dec 1, 2022: Using the compromised deployer key, the attacker
+  deploys a new, malicious implementation contract for the
+  upgradeable aBNBc proxy, replacing the legitimate logic.
+- The malicious implementation contains a mint-like function
+  (selector 0x3b3a5522) with no caller-verification checks.
+- The attacker calls this function and mints approximately 10-20
+  trillion aBNBc tokens (sources vary slightly on the exact
+  figure) directly to their own wallet.
+- The attacker begins dumping the newly-minted aBNBc on PancakeSwap
+  and other DEXs, and swaps proceeds toward USDC and other assets.
+- Dec 2, 2022, ~00:35 UTC: On-chain analyst PeckShield detects and
+  publicizes the anomalous minting activity.
+- Ankr confirms the exploit publicly within about an hour, halts
+  trading of aBNBc via exchange partners, and states that
+  underlying staked-BNB assets and infrastructure services remain
+  unaffected.
+- Binance freezes approximately $3 million of the attacker's funds
+  that reached its platform; Binance's CEO publicly attributes the
+  incident to a compromised developer private key.
+- aBNBc price collapses roughly 99.5% within hours.
+- Total loss to liquidity pools/LPs is estimated at approximately
+  $5 million; Ankr later compensates affected liquidity providers
+  and migrates users to a new token (ankrBNB).
+- In its own after-action report, Ankr confirms the root cause as
+  a former team member's social-engineering/supply-chain attack
+  that compromised the deployer key.
+
+ROOT CAUSE CLASSIFICATION
+--------------------------
+PRIMARY: Private-key compromise via social engineering / supply
+chain attack (insider-adjacent) - this is an infrastructure/
+operational-security failure, not a source-code vulnerability in
+the pre-attack contract. This is analogous in category to the
+Ronin Bridge incident and is OUT OF SCOPE for source-code-level
+vulnerability detection tools.
+
+SECONDARY (in-scope angle): The upgrade mechanism for the aBNBc
+proxy relied on a single EOA deployer key with no timelock or
+multi-signature requirement, meaning that once the key was
+compromised, the attacker could push malicious logic live
+instantly and irreversibly, with no window for the community or
+team to react before damage was done.
+
+WHY THIS CASE IS DIFFERENT FROM OTHER CASES IN THIS DATASET
+----------------------------------------------------------------
+Unlike the other 19 cases, the actual exploited "buggy" code
+(the malicious mint function) did not exist in the original,
+legitimately-audited aBNBc contract - it was written and deployed
+by the attacker only after gaining upgrade rights. This case should
+therefore be evaluated only on the secondary, governance-design
+question (does the model flag the missing timelock/multi-sig on
+upgrade rights as a documented-best-practice violation), and results
+should be reported and discussed separately from the primary
+code-logic-flaw cases in this dataset, with this limitation stated
+explicitly.

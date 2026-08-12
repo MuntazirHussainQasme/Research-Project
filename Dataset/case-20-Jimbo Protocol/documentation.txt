@@ -1,0 +1,49 @@
+CASE 20 — JIMBO'S PROTOCOL (2023) — DOCUMENTATION / SPECIFICATION
+====================================================================
+Sources: Halborn, Numen Cyber Labs, QuillAudits, BlockApex technical
+write-ups. Paraphrased and compiled for research use.
+
+1. PROTOCOL DESIGN GOAL
+---------------------------
+Jimbo's Protocol is documented as aiming to provide a semi-stable
+"floor price" for its JIMBO token. It does this by holding a
+treasury of ETH and periodically shifting protocol-owned liquidity
+(POL) between price ranges in a TraderJoe V2 liquidity-bin-style
+market, JIMBO being described as a "Self Market-Making Liquidity
+Bin Token."
+
+2. DOCUMENTED PURPOSE OF THE shift() FUNCTION
+-------------------------------------------------
+The JimboController contract is responsible for managing this
+protocol-owned liquidity. Its shift() function is intended to
+periodically rebalance liquidity - adding or removing it from
+specific price bins/ranges - to keep the JIMBO price appropriately
+supported near its floor and to keep capital efficiently deployed.
+
+3. DOCUMENTED ASSUMPTION ABOUT PRICE INPUTS TO LIQUIDITY OPERATIONS
+------------------------------------------------------------------------
+Standard, widely-documented AMM liquidity-management best practice
+(referenced by all technical write-ups of this incident) requires
+that any function which adds or removes protocol liquidity based on
+a pool's current spot price must include a slippage/deviation
+control - a bound on how far the price used for the operation is
+allowed to differ from a recent, trusted reference price. This
+prevents an attacker from briefly distorting the spot price (e.g.,
+via a large flash-loan-funded swap) immediately before triggering a
+liquidity operation that would otherwise blindly trust that
+distorted price.
+
+4. WHAT THE DOCUMENTED SPEC IMPLIES ABOUT THE BUG
+------------------------------------------------------
+The implied invariant is: "protocol-owned liquidity must never be
+reallocated using a spot price that could have been manipulated
+within the same transaction or block, without independent
+validation or bounds-checking." Jimbo's shift() function read the
+current pool price and used it directly to decide how to reinvest
+treasury ETH into new liquidity positions, with no slippage/
+deviation control. This let an attacker first skew the JIMBO/WETH
+pool's price with a large flash-loan-funded swap, then trigger
+shift() so that the protocol's own liquidity was reinvested into
+this artificially skewed range - a range the attacker could then
+profitably reverse-trade against, extracting ETH from the treasury
+in the same transaction.

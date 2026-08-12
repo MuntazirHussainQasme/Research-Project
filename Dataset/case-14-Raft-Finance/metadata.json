@@ -1,0 +1,11 @@
+{
+  "case_id": "14",
+  "protocol": "Raft Finance",
+  "vulnerability_type": "Math / Precision Loss (Rounding Error)",
+  "vulnerability_severity": "High",
+  "affected_contract": "PositionManager.sol",
+  "affected_function": "managePosition",
+  "root_cause_summary": "The ERC20Indexable.mint() function used divUp (round-up) instead of divDown for calculating minted collateral shares. This let the attacker repeatedly deposit dust-sized cbETH amounts and receive 1 share each time (instead of the correct 0 shares), accumulating disproportionate collateral shares and minting ~$6.7M in unbacked R tokens.",
+  "amount_lost": "$3.3M",
+  "year": 2023
+}

@@ -1,0 +1,25 @@
+{
+  "case_id": "15",
+  "protocol": "Exactly Protocol",
+  "date": "2023-08-18",
+  "chain": "Optimism",
+  "vulnerability_type": "Access Control / Input Validation Flaw (with Reentrancy component)",
+  "vulnerability_severity": "Critical",
+  "affected_contract": "DebtManager.sol",
+  "affected_function": "leverage / crossDeleverage",
+  "root_cause_summary": "The public leverage() function in DebtManager accepted a user-supplied Market address without validating it against the Auditor's registry of officially listed markets. An attacker passed a malicious fake Market contract along with a victim's address as the permit account. The fake market's deposit() function re-entered DebtManager via crossDeleverage(), using the real USDC market as marketIn and the fake market as marketOut, manipulating the _msgSender state variable to drain the victim's collateral without their authorization.",
+  "amount_lost_usd_estimate": "7300000",
+  "amount_lost_usd_range_note": "Reported figures vary slightly by source: Exactly Protocol's own post-mortem cites ~$7.6M; Neptune Mutual and De.Fi Rekt Report cite ~$7.2-7.3M. Approximately 4,324-4,333 ETH was stolen in total. Do NOT use $12M - that figure was an earlier draft error.",
+  "detectable_by_static_analysis": false,
+  "requires_documentation_context": true,
+  "scope_note": "Combines an access-control/input-validation gap (missing market whitelist check) with a reentrancy vector enabled by that gap. Pure code-logic bug, no private key compromise, no oracle manipulation.",
+  "sources": [
+    "https://medium.com/@exactly_protocol/exactly-protocol-incident-post-mortem-b4293d97e3ed",
+    "https://www.halborn.com/blog/post/explained-the-exactly-protocol-hack-august-2023",
+    "https://medium.com/neptune-mutual/how-was-exactly-protocol-exploited-5ecfa5ad968b",
+    "https://de.fi/blog/de-fi-rekt-report-29m-funds-lost-in-august-2023-top-defi-scams-and-exploits",
+    "https://immunebytes.com/blog/defi-exactly-protocol-hack-analysis/"
+  ],
+  "ground_truth_label": "vulnerable",
+  "ground_truth_category_for_evaluation": "access_control"
+}

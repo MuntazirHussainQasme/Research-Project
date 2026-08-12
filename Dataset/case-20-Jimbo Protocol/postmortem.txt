@@ -1,0 +1,63 @@
+CASE 20 — JIMBO'S PROTOCOL (2023) — POST-MORTEM SUMMARY
+====================================================================
+Compiled and paraphrased from Halborn, Numen Cyber Labs, QuillAudits,
+Cryptopolitan (citing PeckShield), BlockApex, and CoinDesk. Summary
+for research/dataset purposes, not a verbatim reproduction of any
+single source.
+
+TIMELINE
+--------
+- May 28, 2023, late (~2 AM UTC per Cryptonomist's chart reference):
+  Attacker (0x102be4bccc2696c35fd5f5bfe54c1dfba416a741) initiates a
+  flash loan, borrowing approximately 10,000 ETH (reported elsewhere
+  as ~$5.9M in borrowed value depending on source/step counted).
+- Attacker swaps a large portion of the borrowed ETH for JIMBO
+  tokens through the JIMBO/WETH TraderJoe V2 pool, drastically
+  driving up JIMBO's spot price within the pool (chart shows a
+  spike to roughly $1,808 from an opening price around $0.24).
+- Attacker calls JimboController's shift() function, which reads
+  the pool's current (now attacker-manipulated) spot price with no
+  slippage/deviation check.
+- shift() reallocates protocol-owned liquidity - adding/removing
+  positions - based on this skewed price, causing the JimboController
+  contract's WETH holdings to be redeployed into the imbalanced
+  price range.
+- The attacker then converts their JIMBO tokens back to ETH via
+  reverse swaps against this newly (mis)allocated liquidity,
+  extracting a disproportionate amount of WETH relative to what they
+  put in.
+- Attacker repays the flash loan and exits with the profit -
+  approximately 4,090 ETH (~$7.5 million at the time).
+- JIMBO's token price collapses approximately 40% within hours of
+  the attack becoming public.
+- Attacker bridges the stolen ETH from Arbitrum to Ethereum via the
+  Stargate bridge, and later moves funds toward the Celer network.
+- May 28, 2023: The Jimbo's Protocol team publicly acknowledges the
+  exploit, sends an on-chain message requesting return of 90% of
+  funds in exchange for halting investigation, and states they will
+  involve law enforcement by 4 PM UTC the next day if unresolved.
+- The team engages security researchers (the same group that
+  previously assisted with the Euler Finance fund-recovery effort)
+  to help trace and potentially recover stolen assets.
+
+ROOT CAUSE CLASSIFICATION
+--------------------------
+Missing slippage/deviation control on a price-sensitive, protocol-
+owned-liquidity-management function (shift()). This is a business-
+logic / AMM-liquidity-management design gap, not a reentrancy bug,
+not a private-key compromise, and not a classic external price-
+oracle manipulation (the "oracle" here is effectively the pool's
+own spot price, which the attacker distorted directly via a large
+swap in the same transaction sequence).
+
+WHY THIS CASE IS A GOOD DUAL-CONTEXT TEST
+-------------------------------------------
+The shift() function's code is not incorrect in a syntactic or
+classic-vulnerability-pattern sense - it correctly reads the pool's
+current price and correctly performs liquidity operations based on
+it. The flaw only becomes apparent when comparing the code's
+behavior against the documented expectation that liquidity-
+management operations must be protected from manipulated,
+same-transaction spot prices via a slippage/deviation bound - a
+specification-vs-implementation gap that a code-only reviewer could
+easily miss without this documented context.

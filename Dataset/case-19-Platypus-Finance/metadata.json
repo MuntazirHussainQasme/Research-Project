@@ -1,0 +1,11 @@
+{
+  "case_id": "19",
+  "protocol": "Platypus Finance",
+  "vulnerability_type": "Logic Flaw / Missing Liability Check",
+  "vulnerability_severity": "Critical",
+  "affected_contract": "MasterPlatypusV4.sol",
+  "affected_function": "emergencyWithdraw",
+  "root_cause_summary": "The emergencyWithdraw function failed to verify if the user's LP tokens were being used as collateral for borrowed USP stablecoins. The attacker leveraged a flash loan, minted USP, and then triggered an emergency withdrawal to get their collateral back without repaying the debt.",
+  "amount_lost": "$8.5M",
+  "year": 2023
+}

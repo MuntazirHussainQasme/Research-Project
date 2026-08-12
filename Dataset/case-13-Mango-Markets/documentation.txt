@@ -1,0 +1,6 @@
+Mango Markets Margin and Oracle Specifications:
+1. Mango Markets relies on the Pyth Network and Switchboard for decentralized price oracle feeds.
+2. The protocol uses cross-margin, meaning the value of all deposits is summed up to calculate the account's total health and borrowing power.
+3. Users can borrow assets up to the limit of their collateral's oracle-derived value minus the required initial margin ratio.
+4. The system assumes that oracle prices represent the true, liquid market value of an asset.
+5. Invariant: An account's collateral must possess sufficient market liquidity to cover its debt in the event of liquidation. Artificial price inflation of illiquid collateral must not allow unbounded borrowing of protocol liquidity.

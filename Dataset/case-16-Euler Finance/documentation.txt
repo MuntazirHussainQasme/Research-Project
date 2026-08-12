@@ -1,0 +1,60 @@
+CASE 16 — ANKR PROTOCOL (2022) — DOCUMENTATION / SPECIFICATION
+====================================================================
+Sources: Ankr's official after-action report, Neptune Mutual and
+QuillAudits technical analyses. Paraphrased and compiled for
+research use.
+
+1. ROLE OF THE aBNBc TOKEN
+----------------------------
+aBNBc ("Ankr Reward Bearing Staked BNB") is documented as a
+reward-bearing token that represents a user's staked BNB position
+plus accrued staking rewards. Users deposit BNB with Ankr's liquid
+staking service and receive aBNBc in return, which can be used
+elsewhere in DeFi or redeemed back for BNB plus rewards.
+
+2. DOCUMENTED UPGRADE / GOVERNANCE MODEL
+-------------------------------------------
+The aBNBc contract is implemented as an upgradeable proxy, meaning
+its logic (implementation) contract can be replaced by an
+authorized admin/deployer address without changing the token's
+public-facing address. The specification assumes:
+  - Only the legitimate Ankr deployer address should ever be able
+    to trigger an implementation upgrade.
+  - Any new implementation deployed to the token should preserve
+    all existing security invariants, including that minting is
+    restricted to authorized protocol logic (e.g., staking
+    deposits), never to an arbitrary caller.
+
+3. DOCUMENTED SECURITY EXPECTATION FOR SUPPLY INTEGRITY
+------------------------------------------------------------
+The total supply of aBNBc is expected to increase only in
+proportion to real BNB deposited into Ankr's staking system. There
+is no documented mechanism by which the aBNBc total supply should
+ever increase by many orders of magnitude in a single transaction
+without a corresponding real deposit.
+
+4. WHAT THE DOCUMENTED SPEC IMPLIES ABOUT THIS CASE
+------------------------------------------------------
+Two invariants are relevant here:
+  (a) Only the legitimate deployer should hold upgrade rights, and
+      compromise of that single key should not be able to
+      instantly and irreversibly alter token logic - a documented
+      best practice for high-value upgradeable contracts is to
+      require a timelock and/or multi-signature approval for
+      upgrades, precisely so that a single compromised key cannot
+      immediately push malicious logic live.
+  (b) Minting must always be gated by proper caller verification
+      tied to real, verified BNB deposits.
+Because the original aBNBc proxy allowed a single EOA-controlled
+deployer key to push upgrades instantly, with no timelock or
+multi-sig requirement, invariant (a) was effectively undocumented
+as a hard on-chain rule (though implied as best practice) - and
+once that single key was compromised, invariant (b) could be
+trivially violated by the newly-deployed malicious implementation.
+
+NOTE ON SCOPE: This documentation describes the DESIGN GAP
+(single-key, no-timelock upgrade path) that made rapid, irreversible
+damage possible. It does not describe a bug in the pre-attack
+aBNBc logic contract's business logic itself, since that contract's
+normal (pre-upgrade) code was not the vector - the attacker's own
+replacement implementation was.

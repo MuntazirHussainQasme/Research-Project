@@ -1,0 +1,72 @@
+CASE 18 — BONQDAO (2023) — POST-MORTEM SUMMARY
+====================================================================
+Compiled and paraphrased from Halborn, Immunefi's official
+hack-analysis writeup, Hacken, Neptune Mutual, Cointelegraph
+(citing PeckShield's independent breakdown), and ImmuneBytes.
+Summary for research/dataset purposes, not a verbatim reproduction
+of any single source.
+
+TIMELINE
+--------
+- Feb 1, 2023: Attacker stakes the minimum required 10 TRB tokens
+  with TellorFlex, becoming an eligible price reporter for the
+  Tellor oracle network.
+- Attacker calls Tellor's submitValue() function to report an
+  extremely inflated price for WALBT - approximately $5,000,000,000
+  (five billion dollars), versus WALBT's real value of a few cents.
+- BonqDAO's price feed contract reads and accepts this value
+  essentially instantaneously, with no delay or dispute-window
+  check.
+- Using this grossly inflated collateral valuation, the attacker
+  borrows approximately 100 million BEUR stablecoins against their
+  WALBT collateral - far more than the real value of that collateral
+  would ever justify.
+- The attacker swaps a portion of the minted BEUR for other assets
+  on Uniswap.
+- Approximately two minutes later, the attacker submits a second,
+  drastically different price update - this time crashing WALBT's
+  reported price to near zero.
+- This artificially crashed price pushes the vast majority of other
+  users' Troves (over 30 of them) into an undercollateralized state
+  simultaneously, triggering mass liquidation.
+- The attacker liquidates these troves, capturing approximately
+  113.8 million WALBT tokens as liquidation proceeds.
+- The largest single transaction in the attack sequence is reported
+  at approximately $82.19 million, around 6:32 PM UTC.
+- BonqDAO publicly confirms the exploit via Twitter shortly after,
+  states that the protocol has been paused, and works on a solution
+  allowing users to withdraw remaining unaffected collateral.
+- PeckShield's independent analysis estimates total losses at
+  approximately $120 million (~$108M from minted BEUR, ~$11-12M
+  from seized WALBT).
+- Feb 3, 2023: The attacker bridges stolen funds and disperses them
+  through Tornado Cash.
+- WALBT price drops more than 50% and BEUR (meant to be a Euro-
+  pegged stablecoin) drops as much as 34%, later hitting an
+  all-time low near $0.15, as market confidence collapses.
+
+ROOT CAUSE CLASSIFICATION
+--------------------------
+Oracle price-manipulation via missing sanity/deviation checks and
+failure to respect the sourced oracle's own dispute-window design.
+The vulnerability was not in Tellor itself (which functioned exactly
+as designed - a permissionlessly-staked reporter can submit a value,
+subject to a dispute period), but in BonqDAO's integration, which
+consumed that value immediately and without bounds-checking. Not a
+private-key compromise, not a reentrancy bug - the contracts
+executed exactly as coded, but the code implicitly trusted a single,
+undisputed oracle submission far more than documented best practice
+recommends.
+
+WHY THIS CASE IS A GOOD DUAL-CONTEXT TEST
+-------------------------------------------
+Code-only static analysis of the price-feed-consuming contract would
+see a syntactically ordinary "read a price, use it" pattern - there
+is no classic vulnerability signature (no reentrancy, no overflow)
+to flag. Recognizing the flaw requires knowing the documented
+properties of the specific oracle being integrated (Tellor's
+permissionless staking + dispute-window model) and recognizing that
+the code does not respect that documented dispute window or apply
+any deviation bound - a textbook case of a specification-vs-
+implementation gap that benefits from external documentation
+context.

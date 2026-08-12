@@ -1,0 +1,6 @@
+Wormhole Bridge Signature Verification Specifications:
+1. All cross-chain minting operations must be backed by valid VAA (Verified Action Approvals) messages.
+2. A VAA is only valid if it contains cryptographic signatures from a supermajority (at least 2/3) of the active Guardian nodes.
+3. On Solana, the signature verification process must securely use the official System Variable (Sysvar) Instructions account to parse secp256k1 signatures.
+4. The protocol must strictly verify that the Sysvar account passed into the transaction is the authentic system-owned account and not a spoofed or attacker-controlled account.
+5. Messages with invalid, missing, or spoofed guardian signatures must be completely rejected and revert the transaction.

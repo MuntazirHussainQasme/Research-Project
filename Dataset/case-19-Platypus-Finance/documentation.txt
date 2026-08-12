@@ -1,0 +1,6 @@
+Platypus Finance Collateral and Borrowing Specifications:
+1. Users can deposit LP tokens as collateral into the MasterPlatypus contract to borrow USP (Platypus Stablecoin).
+2. The protocol must maintain solvency: a user's borrowed USP debt must always be fully backed by their deposited LP collateral.
+3. Users can only withdraw their LP tokens if their remaining collateral value safely covers their outstanding USP debt.
+4. The `emergencyWithdraw` function is designed for users to safely retrieve their LP tokens in case of front-end or normal withdrawal failures.
+5. Strict Security Invariant: The `emergencyWithdraw` function MUST verify that the user has zero outstanding USP debt before allowing the withdrawal of collateral. Unbacked debt creation is strictly forbidden.

@@ -1,0 +1,57 @@
+CASE 11 — COMPOUND (2021) — POST-MORTEM SUMMARY
+============================================================
+Compiled and paraphrased from rekt.news ("Compound - REKT"),
+Decrypt, CNBC, and Neptune Mutual incident write-ups. This is a
+summary for research/dataset purposes, not a verbatim reproduction
+of any single source.
+
+TIMELINE
+--------
+- Sept 30, 2021: Compound Governance Proposal 62 goes live, updating
+  the Comptroller contract to split COMP rewards between suppliers
+  and borrowers according to governance-set ratios (previously a
+  fixed 50/50 split).
+- Within hours, community members (including a Yearn.Finance core
+  developer) noticed the new Comptroller was distributing far more
+  COMP to certain addresses than intended.
+- The root cause was traced to a conditional check in the
+  distribution-cap logic that used a strict "greater than" (>)
+  comparison instead of "greater than or equal to" (>=), which
+  allowed the public drip() function to be called in a way that
+  kept adding COMP to the Comptroller beyond the intended cap.
+- Because any protocol change requires a 7-day governance timelock,
+  the team could not immediately halt or patch the faulty
+  distribution — they could only publicly ask affected users to
+  voluntarily return excess COMP.
+- Initial estimates put the amount at risk around $80-90M; as more
+  addresses discovered they could exploit the bug, the total at-risk
+  figure grew. Roughly 3.5 days after the initial incident, the
+  Comptroller pool was refilled and drained again, adding another
+  ~$68.8M at risk.
+- Combining the initial drain, amounts already claimed, and funds
+  still at risk, total exposure was estimated at approximately
+  $147-162M across various reports (estimates vary by source and
+  by the COMP token price at time of reporting).
+- A fix was proposed (Proposal 63/64) to pause and correct the
+  distribution logic, but — consistent with protocol rules — it
+  still had to pass the standard 7-day governance timelock before
+  taking effect.
+
+ROOT CAUSE CLASSIFICATION
+--------------------------
+Business-logic / arithmetic-comparison flaw in the COMP reward
+distribution cap check within the Comptroller contract, introduced
+by Governance Proposal 62. Not a reentrancy, access-control, or
+oracle-manipulation bug — the contract behaved exactly as coded,
+but the code did not correctly enforce the documented proportional-
+distribution invariant.
+
+WHY THIS CASE IS A GOOD DUAL-CONTEXT TEST
+-------------------------------------------
+The code itself is syntactically and structurally valid Solidity —
+no static analyzer flag (reentrancy, unchecked call, integer
+overflow) applies here. Detecting the issue requires comparing the
+code's actual distribution-cap comparison logic against the
+documented intent ("only proportional COMP should be distributed")
+— exactly the kind of specification-vs-implementation mismatch this
+research targets.

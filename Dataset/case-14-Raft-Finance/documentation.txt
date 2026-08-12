@@ -1,0 +1,43 @@
+CASE 14 — RAFT FINANCE (2023) — DOCUMENTATION / SPECIFICATION
+====================================================================
+Sources: ImmuneBytes technical analysis, MetaTrust Labs blog, 
+Coinmonks precision-loss writeup. Paraphrased and compiled for 
+research use.
+
+1. INDEXABLE TOKEN MINTING MECHANISM
+----------------------------------------
+Raft uses "indexable" tokens (ERC20Indexable) to represent both 
+collateral and debt positions. Each token tracks a shared 
+"currentIndex" value. When a user deposits collateral, the 
+protocol is intended to mint them a number of shares proportional 
+to their deposit divided by the current index:
+    shares = depositAmount / currentIndex
+
+2. DOCUMENTED ROUNDING INTENT
+----------------------------------------
+The specification's intended behavior is that integer division 
+must always favor the protocol, not the user. Concretely: if a 
+deposit is small enough that depositAmount / currentIndex would 
+mathematically round to zero shares, the user should receive ZERO 
+shares for that deposit — they should not be able to extract value 
+from a deposit too small to earn even one whole share unit.
+
+3. THE ACTUAL IMPLEMENTED ROUNDING BEHAVIOR
+----------------------------------------------
+The mint() function in ERC20Indexable used a "round up" division 
+helper (divUp) instead of a "round down" helper:
+    _mint(to, amount.divUp(currentIndex));
+This means that for any nonzero deposit amount, no matter how 
+small, the calculation would round UP to a minimum of 1 share, 
+rather than rounding down to 0 shares as the specification implies 
+it should for dust-sized deposits.
+
+4. WHAT THE DOCUMENTED SPEC IMPLIES ABOUT THE BUG
+----------------------------------------------------
+The specification's core invariant is: "a user must never receive 
+shares disproportionate to the economic value they deposited, and 
+dust-sized deposits must round to zero, not to a nonzero minimum." 
+Because mint() rounded up instead of down, an attacker could 
+repeatedly deposit dust-sized amounts of collateral and receive 1 
+share each time — effectively minting value from near-nothing, 
+violating the documented rounding-favors-protocol invariant.

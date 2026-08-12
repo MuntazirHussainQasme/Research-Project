@@ -1,0 +1,15 @@
+Mango Markets Exploit Postmortem
+Date: October 11, 2022
+Protocol: Mango Markets (Solana)
+Amount Stolen: ~$114 Million
+
+1. Executive Summary:
+On October 11, 2022, an attacker manipulated the price of the native MNGO token to extract approximately $114 million from Mango Markets. By artificially inflating the price of MNGO on external exchanges, the attacker inflated the value of their MNGO collateral on Mango Markets and borrowed heavily against it.
+
+2. Root Cause Analysis:
+The root cause was an economic design flaw rather than a strict syntax bug. The Mango Protocol allowed users to use the highly illiquid MNGO token as cross-margin collateral without strict limits. 
+The `compute_health` function calculated account health by simply multiplying the user's MNGO balance by the Pyth/Switchboard oracle price. It did not account for market depth. 
+The attacker funded two accounts with 5M USDC, bought massive amounts of MNGO to pump its spot price from $0.03 to $0.91 on centralized exchanges (like FTX and AscendEX), and then used that artificially inflated collateral value to drain the protocol's USDC, SOL, and mSOL liquidity pools.
+
+3. Key Takeaway & Specification Gap:
+The code executed perfectly according to its mathematical formulas. However, it violated the core economic invariant: collateral value must reflect actual liquidation value, not just a manipulated spot price.

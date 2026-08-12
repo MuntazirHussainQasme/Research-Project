@@ -1,0 +1,27 @@
+{
+  "case_id": "18",
+  "protocol": "BonqDAO",
+  "date": "2023-02-01",
+  "chain": "Polygon",
+  "affected_tokens": ["WALBT (wrapped ALBT)", "BEUR (Bonq EUR stablecoin)"],
+  "affected_contract": "BonqDAO price feed contract (Tellor oracle integration, sometimes referred to as UpdaterOracle / TellorFlex-consuming feed)",
+  "affected_function": "updatePrice (oracle price feed) / trove borrow and liquidation logic that consumes it",
+  "vulnerability_type": "Oracle Price Manipulation (missing sanity/deviation check + no dispute-window respect)",
+  "vulnerability_severity": "Critical",
+  "root_cause_summary": "BonqDAO used the Tellor decentralized oracle (via TellorFlex) to price the WALBT token. Tellor allows anyone who stakes a minimum of 10 TRB tokens to submit a price via submitValue(), intended to be checked/disputed within a window before being trusted. BonqDAO's price feed contract read and used this submitted value INSTANTANEOUSLY, with no minimum delay, no dispute-window wait, and no sanity/deviation bound on how much the price could change in a single update. The attacker staked the minimum 10 TRB, submitted a price of $5,000,000,000 for WALBT (versus its real value of a few cents), immediately borrowed ~100M BEUR against grossly overvalued collateral, then submitted a near-zero price to push ~30+ troves into instant liquidation, capturing their collateral (~113.8M WALBT).",
+  "amount_lost_usd_estimate": "120000000",
+  "amount_lost_usd_range_note": "PeckShield's independent analysis breaks this down as ~$108M from ~98.65M minted BEUR tokens and ~$11M from ~113.8M WALBT tokens seized via liquidation, totaling ~$120M (some sources round to $117-120M).",
+  "detectable_by_static_analysis": false,
+  "requires_documentation_context": true,
+  "scope_note": "Pure code-logic / integration-design bug (missing validation on external oracle input). Not a private-key compromise, not a classic reentrancy. The vulnerability is specifically the ABSENCE of a sanity check most documented best-practice oracle-integration guides call for.",
+  "sources": [
+    "https://www.halborn.com/blog/post/explained-the-bonqdao-hack-february-2023",
+    "https://immunefi.com/blog/bug-fix-reviews/hack-analysis-bonqdao-february-2023/",
+    "https://hacken.io/insights/bonqdao-hack/",
+    "https://medium.com/neptune-mutual/how-was-bonqdao-protocol-exploited-537505b2a023",
+    "https://cointelegraph.com/news/bonqdao-protocol-suffers-120m-loss-after-oracle-hack",
+    "https://immunebytes.com/blog/bonq-dao-120-million-exploit-feb-1-2023-detailed-analysis/"
+  ],
+  "ground_truth_label": "vulnerable",
+  "ground_truth_category_for_evaluation": "oracle_manipulation"
+}

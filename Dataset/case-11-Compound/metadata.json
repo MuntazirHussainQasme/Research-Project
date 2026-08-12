@@ -1,0 +1,27 @@
+{
+  "case_id": "case_11",
+  "protocol": "Compound",
+  "date": "2021-09-30",
+  "chain": "Ethereum Mainnet",
+  "contract_name": "Comptroller (Proposal 62 implementation)",
+  "contract_proxy_address": "0x3d9819210A31b4961b30EF54bE2aeD79B9c9cd3B",
+  "note_on_address": "This is the Unitroller/Comptroller proxy address. The exact buggy IMPLEMENTATION contract deployed under Proposal 62 should be confirmed via Etherscan 'Read as Proxy' for the block range around 2021-09-30, or pulled from the compound-protocol GitHub history at that date.",
+  "vulnerability_type": "business_logic_flaw",
+  "vulnerability_subtype": "incorrect_comparison_operator_in_reward_distribution_cap",
+  "affected_function": "drip / distributeSupplierComp / distributeBorrowerComp (Comptroller flywheel logic)",
+  "root_cause_summary": "Proposal 62 introduced new COMP distribution-splitting logic between suppliers and borrowers; a comparison operator error (> instead of >=) in the distribution cap check allowed some addresses to claim COMP far beyond their proportional accrued share.",
+  "amount_lost_usd_estimate": "150000000",
+  "amount_lost_usd_range_note": "Reported figures vary by source between ~$80M (initial) and ~$162M (cumulative at-risk total); use $150M as the representative figure, cite exact source in your results table.",
+  "detectable_by_static_analysis": false,
+  "requires_documentation_context": true,
+  "scope_note": "Pure code-logic / governance-upgrade bug. No private key compromise, no oracle manipulation, no reentrancy. Suitable as a primary Dual-Context test case.",
+  "sources": [
+    "https://rekt.news/compound-rekt",
+    "https://docs.compound.finance/v2/comptroller/",
+    "https://github.com/compound-finance/compound-protocol/commit/9e2685e039f787afe5d03780b44fcad662ba1047",
+    "https://decrypt.co/82499/compound-exploit-drains-21m-from-lending-protocol",
+    "https://neptunemutual.com/blog/analysis-of-a-bug-in-the-compound-protocol/"
+  ],
+  "ground_truth_label": "vulnerable",
+  "ground_truth_category_for_evaluation": "business_logic"
+}

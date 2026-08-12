@@ -1,0 +1,11 @@
+{
+  "case_id": "13",
+  "protocol": "Mango Markets",
+  "vulnerability_type": "Economic Logic / Oracle Manipulation",
+  "vulnerability_severity": "Critical",
+  "affected_contract": "state.rs / margin.rs (Solana Program)",
+  "affected_function": "compute_health",
+  "root_cause_summary": "The protocol calculated borrowing power using the spot oracle price without factoring in the collateral's actual market liquidity. The attacker manipulated the illiquid MNGO token price on external exchanges, inflating their account health to borrow $114M in stablecoins.",
+  "amount_lost": "$114M",
+  "year": 2022
+}

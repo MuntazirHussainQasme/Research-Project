@@ -1,0 +1,58 @@
+CASE 11 — COMPOUND (2021) — DOCUMENTATION / SPECIFICATION
+============================================================
+Sources: docs.compound.finance/v2/comptroller/, GitHub commit
+9e2685e (compound-finance/compound-protocol), and Comptroller.sol
+NatSpec comments. Paraphrased and compiled for research use.
+
+1. ROLE OF THE COMPTROLLER
+----------------------------
+The Comptroller is described as the risk-management layer of the
+Compound protocol. It governs how much collateral a user must
+maintain and whether/how much a user can be liquidated. Every time
+a user interacts with a cToken market, the Comptroller approves or
+denies the action. Users may call the Comptroller's claimComp
+method at any time to transfer any COMP tokens that have accrued
+to their address.
+
+2. THE COMP DISTRIBUTION ("FLYWHEEL") MECHANISM
+----------------------------------------------------
+Introduced to the protocol as the "flywheel" upgrade, this
+mechanism was intended to work as follows:
+ - Whenever a user interacts with the protocol (supply, borrow,
+   redeem, repay), an *Allowed hook fires, which is supposed to
+   track a COMP supply/borrow index and distribute COMP to the
+   user proportional to their share of total protocol interest
+   accrued.
+ - "COMP speeds" represent the fraction of the total COMP rate
+   being distributed to a given market, proportional to that
+   market's share of total borrow interest.
+ - A component called the "Dripper" feeds COMP into the
+   Comptroller at a fixed, scheduled rate. Anyone may call/poke
+   the Dripper; if it does not hold enough COMP it drips as much
+   as it can and attempts to complete the shortfall on the next
+   call.
+ - The distribution logic is intended to give each supplier/
+   borrower only the COMP proportional to their own accrued
+   interest share — no user should be able to receive COMP that
+   was not proportionally earned.
+
+3. GOVERNANCE CONSTRAINTS (INTENDED BEHAVIOR)
+----------------------------------------------------
+ - Protocol parameter or logic changes (including Comptroller
+   implementation upgrades) must pass through a formal governance
+   proposal and a 7-day timelock before taking effect.
+ - There is no admin "kill switch" to instantly halt COMP
+   distribution outside of this governance process — a new
+   proposal must be created and pass the same 7-day process to
+   pause or patch faulty distribution logic.
+
+4. WHAT THE DOCUMENTED SPEC IMPLIES ABOUT THE BUG
+----------------------------------------------------
+The specification implies an invariant that was never made explicit
+as a code-level check: "a user's total distributed COMP must not
+exceed their proportional share of accrued protocol interest."
+Proposal 62 modified the distribution-splitting logic between
+suppliers and borrowers but did not preserve this invariant in the
+new comparison logic used to calculate distribution caps, allowing
+some addresses to receive far more COMP than the documented
+proportional-distribution model allowed.

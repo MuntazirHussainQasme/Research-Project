@@ -1,0 +1,16 @@
+Platypus Finance Exploit Postmortem
+Date: February 16, 2023
+Protocol: Platypus Finance (Avalanche Network)
+Amount Stolen: ~$8.5 Million
+
+1. Executive Summary:
+On February 16, 2023, Platypus Finance on the Avalanche network suffered an exploit resulting in an $8.5 million loss. The attacker exploited a missing liability (debt) check in the MasterPlatypusV4 contract's emergency withdrawal mechanism, allowing them to extract their collateral without repaying their minted stablecoin debt.
+
+2. Root Cause Analysis:
+The root cause was a classic logic oversight in the `emergencyWithdraw` function. 
+The attacker took out a massive $44M flash loan of USDC and deposited it into Platypus. Using this deposit as collateral, they minted (borrowed) roughly 41M USP (Platypus's native stablecoin). 
+Normally, a standard `withdraw` function checks a user's debt and prevents them from withdrawing collateral if they have an active loan. However, the attacker called the `emergencyWithdraw` function. This specific function correctly updated the deposit balances to zero and transferred the LP tokens back to the user, but completely failed to check if the user had outstanding borrowed debt (USP). 
+As a result, the protocol returned the attacker's $44M USDC collateral. The attacker kept the 41M USP, swapped it for other assets, and repaid the flash loan, effectively creating unbacked debt and draining the protocol's liquidity.
+
+3. Key Takeaway & Specification Gap:
+The code executed the withdrawal logic exactly as written, but it failed to enforce the core solvency invariant: no collateral withdrawal should be permitted if it leaves active debt unbacked.

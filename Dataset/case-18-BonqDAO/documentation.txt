@@ -1,0 +1,53 @@
+CASE 18 — BONQDAO (2023) — DOCUMENTATION / SPECIFICATION
+====================================================================
+Sources: Halborn, Immunefi hack-analysis, Neptune Mutual, Hacken.
+Paraphrased and compiled for research use.
+
+1. ROLE OF BONQ'S PRICE FEED
+-------------------------------
+BonqDAO is a non-custodial lending platform: users lock collateral
+(e.g., WALBT, a wrapped version of AllianceBlock's ALBT token) into
+user-controlled "Trove" contracts and mint BEUR, a stablecoin
+pegged to the Euro. The protocol needs an accurate, manipulation-
+resistant price for WALBT to determine how much BEUR a user may
+safely borrow, and to determine when a Trove is undercollateralized
+and eligible for liquidation.
+
+2. DOCUMENTED ROLE OF THE TELLOR ORACLE
+-------------------------------------------
+BonqDAO sources WALBT's price from Tellor, a decentralized,
+permissionless oracle network. Tellor's documented design requires
+a reporter to stake a minimum amount of TRB tokens (10 TRB) before
+they are allowed to submit a price value via submitValue(). Tellor
+also documents a dispute mechanism: submitted values are meant to
+sit through a window during which other participants can flag and
+dispute an incorrect or malicious submission before it should be
+treated as final/trustworthy by downstream consumers.
+
+3. DOCUMENTED BEST PRACTICE FOR CONSUMING ORACLE PRICES
+-------------------------------------------------------------
+Standard, widely-documented DeFi oracle-integration guidance
+(referenced across all technical analyses of this incident) states
+that any protocol consuming a permissionless, stake-based oracle
+like Tellor should:
+  - Respect the oracle's dispute window before treating a new price
+    as final, rather than using it the instant it is submitted.
+  - Apply a sanity/deviation check that rejects or caps price
+    updates that move too far, too fast, from the previous known
+    price - since a single staker (with a low, permissionless
+    staking bar) can otherwise submit an arbitrary value.
+  - Never let a single, undisputed price submission alone determine
+    a large-scale borrow or liquidation outcome.
+
+4. WHAT THE DOCUMENTED SPEC IMPLIES ABOUT THE BUG
+------------------------------------------------------
+The implied invariant is: "no single, undisputed, permissionlessly-
+staked price submission should be able to instantly and drastically
+change how much a user can borrow, or trigger mass liquidations."
+BonqDAO's price feed contract read Tellor's submitValue() output
+immediately, with no dispute-window wait and no bound on how far a
+new price could deviate from the prior price. This let the attacker
+- who only needed to stake the protocol minimum of 10 TRB - submit
+an astronomically inflated price, borrow against it, then submit a
+near-zero price to trigger cascading liquidations, violating the
+documented best-practice invariant at both ends of the attack.

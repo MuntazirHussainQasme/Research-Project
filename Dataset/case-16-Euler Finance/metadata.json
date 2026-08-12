@@ -1,0 +1,24 @@
+{
+  "case_id": "16",
+  "protocol": "Ankr Protocol",
+  "date": "2022-12-01",
+  "chain": "BNB Chain",
+  "affected_token": "aBNBc",
+  "vulnerability_type": "Governance / Upgrade Access-Control Design Gap (root exploit was key compromise)",
+  "vulnerability_severity": "Critical",
+  "affected_contract": "aBNBc (upgradeable proxy token contract)",
+  "affected_function": "N/A in original contract - attacker deployed a new malicious implementation after gaining upgrade rights",
+  "root_cause_summary": "PRIMARY root cause: a former Ankr team member conducted a social-engineering/supply-chain attack, inserting a malicious code package that compromised the deployer private key during a legitimate update. This granted the attacker upgrade rights over the aBNBc proxy contract. SECONDARY, code-level angle (usable for this research): the original aBNBc contract's upgrade mechanism allowed a single deployer key to push a new implementation with no timelock or multi-signature requirement, so once the key was compromised, the attacker could immediately deploy a replacement implementation containing a mint function with no caller-verification check (function selector 0x3b3a5522) and mint ~10-20 trillion aBNBc tokens.",
+  "amount_lost_usd_estimate": "5000000",
+  "detectable_by_static_analysis": false,
+  "requires_documentation_context": "partial - only for the governance-design angle, not the key-compromise root cause",
+  "scope_note": "IMPORTANT: This case combines two layers. (1) The actual triggering event was a private-key compromise via social engineering - this is OUT OF SCOPE for source-code-level vulnerability detection, exactly like Ronin Bridge. (2) The exploitable *design gap* this research can test is whether a documentation-aware LLM flags the original contract's single-key, no-timelock upgrade mechanism as violating a documented governance security invariant. Report results for this case separately from pure code-logic cases, and do not average it into headline accuracy metrics without this caveat.",
+  "sources": [
+    "https://www.ankr.com/blog/after-action-report-our-findings-from-abnbc-token-exploit/",
+    "https://medium.com/neptune-mutual/taking-a-closer-look-at-ankr-hack-7c6f57ee8d25",
+    "https://quillaudits.medium.com/ankr-protocol-exploit-analysis-quillaudits-553cd4c8d17c",
+    "https://cointelegraph.com/news/ankr-confirms-exploit-asks-for-immediate-trading-halt"
+  ],
+  "ground_truth_label": "partially_out_of_scope",
+  "ground_truth_category_for_evaluation": "governance_design_gap (not standard code-logic)"
+}

@@ -1,0 +1,49 @@
+CASE 17 — SENTIMENT PROTOCOL (2023) — DOCUMENTATION / SPECIFICATION
+====================================================================
+Sources: Balancer's own read-only reentrancy security advisory
+(referenced by all technical write-ups below), Halborn, Neptune
+Mutual, QuillAudits. Paraphrased and compiled for research use.
+
+1. ROLE OF THE PRICE ORACLE
+----------------------------
+Sentiment allows Balancer liquidity-pool (LP) tokens to be used as
+collateral. To value this collateral, Sentiment's
+WeightedBalancerLPOracle contract queries Balancer's Vault contract
+for the pool's underlying token balances and the LP token's total
+supply, then computes a fair price from these values using the
+Balancer weighted-pool pricing formula.
+
+2. DOCUMENTED ASSUMPTION ABOUT VAULT STATE
+----------------------------------------------
+The specification implicitly assumes that whenever the oracle
+queries the Vault for pool balances, those balances reflect a
+fully-settled, consistent state - i.e., not a state that is
+mid-way through an ongoing operation like a deposit (joinPool) or
+withdrawal (exitPool).
+
+3. THE KNOWN, DOCUMENTED BALANCER RISK (PUBLISHED BEFORE THIS HACK)
+------------------------------------------------------------------------
+Balancer itself published a security advisory (referenced widely
+in the security community about a month before this incident)
+warning that its Vault's exitPool function transfers tokens to the
+caller BEFORE fully finalizing internal accounting, which briefly
+creates a window where a reentrant call (triggered via the
+recipient's fallback function during the token transfer) can
+observe inconsistent, manipulable pool balances. The documented,
+recommended mitigation was for any external protocol reading
+Balancer pool prices to add a reentrancy check - for example,
+calling Vault.manageUserBalance() with an empty operation array,
+which reverts if the Vault is mid-reentrant-call.
+
+4. WHAT THE DOCUMENTED SPEC IMPLIES ABOUT THE BUG
+------------------------------------------------------
+The core invariant implied by the specification is: "no external
+protocol should ever price Balancer LP tokens using Vault balances
+that could be mid-transaction / reentrant." Because
+WeightedBalancerLPOracle's getPrice() function queried the Vault
+directly without first performing this documented reentrancy
+check, an attacker could invoke Balancer's exitPool(), have their
+fallback function re-enter Sentiment's borrow flow mid-withdrawal,
+and have the oracle report a manipulated (inflated) LP token price
+during that window - allowing the attacker to borrow far beyond
+their real collateral value.

@@ -1,0 +1,54 @@
+CASE 14 — RAFT FINANCE (2023) — POST-MORTEM SUMMARY
+====================================================================
+Compiled and paraphrased from ImmuneBytes, MetaTrust Labs, 
+Coinmonks, and CoinDesk incident write-ups. Summary for 
+research/dataset purposes, not a verbatim reproduction of any 
+single source.
+
+TIMELINE
+--------
+- Nov 10, 2023, ~18:59 UTC: Attacker borrows 6,000 cbETH via an 
+  Aave flash loan.
+- Attacker transfers a total of ~6,001 cbETH to the 
+  InterestRatePositionManager (IRPM) contract, targeting the 
+  rcbETH-c collateral market.
+- Attacker repeatedly deposits very small ("dust") amounts of 
+  cbETH via the mint() path. Because ERC20Indexable.mint() rounds 
+  UP (divUp) rather than down, each dust deposit — which should 
+  have produced 0 shares — instead produced a minimum of 1 share.
+- By repeating this many times, the attacker accumulates a 
+  disproportionate number of collateral shares relative to the 
+  tiny amount of real collateral deposited.
+- Attacker redeems/borrows against this artificially inflated 
+  share balance, minting approximately 6,705,028 R tokens far in 
+  excess of what their real collateral should support.
+- Attacker sells the excess R on the open market, causing R's peg 
+  to drop as much as 50% from $1.
+- Attacker converts proceeds toward ETH; due to an apparent error 
+  in their own withdrawal process, roughly 1,570 of the ~1,577 ETH 
+  obtained is accidentally sent to a burn address, leaving the 
+  attacker with a net loss of about 4 ETH after gas costs.
+- Nov 10, 2023, ~19:18 UTC: Raft publicly confirms the incident and 
+  pauses all protocol contracts.
+- Total protocol loss is reported as approximately $3.3M (1,577 
+  ETH), though total unbacked R minted during the attack was 
+  roughly $6.7M before market/burn effects.
+
+ROOT CAUSE CLASSIFICATION
+--------------------------
+Precision-loss / rounding-direction flaw in share-minting logic 
+(ERC20Indexable.mint using divUp instead of divDown for dust-sized 
+deposits). Not a debt-side accounting bug — the flaw was on the 
+COLLATERAL SHARE minting side, where rounding up (instead of down) 
+let the attacker manufacture share value from near-zero deposits.
+
+WHY THIS CASE IS A GOOD DUAL-CONTEXT TEST
+-------------------------------------------
+The code executes exactly as written — divUp is a real, 
+intentionally-built utility function, not a typo or obviously 
+"wrong" pattern a static analyzer would flag. Detecting the issue 
+requires understanding the documented invariant ("dust deposits 
+must round to zero, favoring the protocol") and recognizing that 
+using divUp instead of divDown in this specific minting path 
+violates that invariant — a textbook specification-vs-implementation 
+mismatch.

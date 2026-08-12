@@ -1,0 +1,11 @@
+{
+  "case_id": "12",
+  "protocol": "Wormhole Bridge",
+  "vulnerability_type": "Signature Verification Bypass",
+  "vulnerability_severity": "Critical",
+  "affected_contract": "verify_signature.rs (Solana Core Module)",
+  "affected_function": "verify_signatures",
+  "root_cause_summary": "The verify_signatures function used a deprecated load_current_index function that failed to validate if the injected sysvar account was the actual system sysvar. This allowed the attacker to inject a fake sysvar account and bypass signature verification to mint 120,000 wETH.",
+  "amount_lost": "$320M",
+  "year": 2022
+}

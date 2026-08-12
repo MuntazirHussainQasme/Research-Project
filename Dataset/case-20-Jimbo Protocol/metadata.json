@@ -1,0 +1,30 @@
+{
+  "case_id": "20",
+  "protocol": "Jimbo's Protocol",
+  "date": "2023-05-28",
+  "chain": "Arbitrum",
+  "affected_contract": "JimboController.sol",
+  "affected_function": "shift()",
+  "attacker_address": "0x102be4bccc2696c35fd5f5bfe54c1dfba416a741",
+  "attacker_address_eth": "0x5F3591e2921D5c9291F5b224E909aB978A22Ba7E",
+  "attacker_contract": "0xd4002233b59f7edd726fc6f14303980841306973",
+  "jimbo_controller_contract": "0x271944d9D8CA831F7c0dBCb20C4ee482376d6DE7",
+  "vulnerability_type": "Liquidity Management Logic Flaw / Missing Slippage Control",
+  "vulnerability_severity": "High",
+  "root_cause_summary": "Jimbo's Protocol maintains a semi-stable JIMBO token price by holding ETH in a treasury and periodically 'shifting' protocol-owned liquidity via JimboController.shift(). The attacker first took a large flash loan and swapped ETH for JIMBO, drastically skewing the JIMBO/WETH pool's price. They then triggered shift(), which lacked any slippage/deviation control, causing the protocol to reinvest its liquidity into this already-skewed, imbalanced price range using the manipulated spot price. Because shift() blindly used the current (attacker-manipulated) pool price with no bounds-check, the attacker could then reverse-swap and extract a disproportionate amount of WETH from the newly (mis)allocated liquidity, repaying the flash loan and keeping the profit.",
+  "amount_lost_usd_estimate": "7500000",
+  "amount_lost_eth": "4090",
+  "amount_lost_usd_range_note": "Widely reported as 4,090 ETH (~$7.5M at the time); one source (Cryptonomist) cites $7.7M - treat $7.5M as the representative figure.",
+  "detectable_by_static_analysis": false,
+  "requires_documentation_context": true,
+  "scope_note": "Pure code-logic / missing-validation bug (no slippage bound on a price-sensitive liquidity operation). Not a private-key compromise, not a reentrancy, not an oracle-integration bug in the classic sense - it is a protocol-internal AMM liquidity-shifting flaw.",
+  "sources": [
+    "https://www.halborn.com/blog/post/explained-the-jimbos-protocol-hack-may-2023",
+    "https://medium.com/numen-cyber-labs/a-detailed-analysis-of-arbitrum-based-jimbos-protocol-7-5-million-hack-36af84faee2",
+    "https://quillaudits.medium.com/decoding-jimbos-protocol-7-5m-exploit-quillaudits-772ad1db6c07",
+    "https://www.cryptopolitan.com/arbitrum-liquidity-protocol-jimbos-suffers-7-5-million-eth-hack",
+    "https://blockapex.io/jimbos-protocol/"
+  ],
+  "ground_truth_label": "vulnerable",
+  "ground_truth_category_for_evaluation": "business_logic"
+}

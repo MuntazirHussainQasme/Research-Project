@@ -1,0 +1,14 @@
+Wormhole Bridge Exploit Postmortem
+Date: February 02, 2022
+Protocol: Wormhole Bridge (Solana Core Contract)
+Amount Stolen: ~120,000 wETH (Approx. $320 Million)
+
+1. Executive Summary:
+On February 02, 2022, an attacker launched an attack bypassing the verification process of the Wormhole bridge on Solana. The attacker injected a spoofed sysvar account and successfully generated a malicious message to mint 120,000 wETH. 
+
+2. Root Cause Analysis:
+The vulnerability stemmed from a failure to perform proper signature verification in the VAA (validator action approval) creation process. The program used a deprecated function `load_current_index` which does not verify if the inputted "sysvar account" is actually the "system sysvar". 
+Because of this missing check, the attacker successfully passed a fake version of the Instructions sysvar account. The contract believed the signatures were properly verified, creating a valid SignatureSet to mint the stolen ETH.
+
+3. Key Takeaway & Specification Gap:
+The code executed without syntax failures but missed a critical validation step for the sysvar account. To prevent this, it is mandatory to verify all accounts a function uses.

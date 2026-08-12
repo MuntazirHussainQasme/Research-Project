@@ -1,0 +1,26 @@
+{
+  "case_id": "17",
+  "protocol": "Sentiment Protocol",
+  "date": "2023-04-04",
+  "chain": "Arbitrum",
+  "affected_contract": "WeightedBalancerLPOracle.sol",
+  "affected_function": "getPrice",
+  "vulnerability_type": "Read-only Reentrancy (Oracle Price Manipulation)",
+  "vulnerability_severity": "High",
+  "root_cause_summary": "Sentiment's price oracle for Balancer LP-token collateral (WeightedBalancerLPOracle) called Balancer Vault's getPoolTokens()/pool pricing data without protection against mid-transaction (reentrant) calls. The attacker called Balancer's exitPool(), which transfers tokens to the caller BEFORE the Vault's internal balances are fully updated, triggering the attacker contract's fallback function mid-call. From that fallback, the attacker borrowed from Sentiment while the oracle read the Vault's stale/inconsistent balances, producing an inflated LP token price and letting the attacker borrow far more than their real collateral was worth.",
+  "amount_lost_usd_estimate": "1000000",
+  "amount_lost_usd_range_note": "Approximately $1M was drained; the attacker later returned ~90% ($900K) after negotiation with the Sentiment team, keeping ~$100K as a bounty.",
+  "detectable_by_static_analysis": false,
+  "requires_documentation_context": true,
+  "scope_note": "Pure code-logic bug (missing reentrancy guard on an external pricing call chain). Not a private-key compromise, not a classic state-mutating reentrancy (this is the read-only/view-function variant). Confirmed root cause is Balancer Vault's exitPool ordering, NOT Curve.",
+  "sources": [
+    "https://www.halborn.com/blog/post/explained-the-sentiment-hack-march-2023",
+    "https://medium.com/zokyo-io/read-only-reentrancy-attacks-understanding-the-threat-to-your-smart-contracts-99444c0a7334",
+    "https://neptunemutual.com/blog/how-was-sentiment-exploited/",
+    "https://quillaudits.medium.com/decoding-sentiment-protocols-1-million-exploit-quillaudits-f36bee77d376",
+    "https://www.dlnews.com/articles/defi/arbitrum-defi-sentiment-hacker-recovery-bounty/",
+    "https://blog.solidityscan.com/sentiment-hack-analysis-reentrancy-attack-8d1b2b6a1691"
+  ],
+  "ground_truth_label": "vulnerable",
+  "ground_truth_category_for_evaluation": "reentrancy_readonly"
+}

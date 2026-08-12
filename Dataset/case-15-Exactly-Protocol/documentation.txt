@@ -1,0 +1,6 @@
+Exactly Protocol Debt Manager Specifications:
+1. The DebtManager contract is responsible for handling cross-market debt positions and leverage operations.
+2. Strict Access Control: Only whitelisted and officially verified Market contracts are authorized to trigger debt transfers.
+3. Users must NOT be able to pass arbitrary, unverified, or fake market addresses to bypass standard permit validations.
+4. Any state-changing debt operation requires explicit authorization (permit) from the account owner.
+5. The system must strictly validate all input market addresses against the protocol's official market registry before executing cross-market logic.
